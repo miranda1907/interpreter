@@ -1,0 +1,81 @@
+import csv
+import os
+
+import emoji
+import requests
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+CSV_FILE = "dictionary.csv"
+FIELDS = ["word", "definition", "emoticon"]
+
+app = FastAPI()
+
+
+class WordIn(BaseModel):
+    word: str
+
+
+def get_api_response(word):
+    try:
+        response = requests.get(f"https://api.dictionaryapi.dev/api/v2/entries/en/{word}", timeout=10)
+        response.raise_for_status()
+    except requests.HTTPError:
+        raise HTTPException(404, f"No definition found for '{word}'.")
+    except requests.RequestException:
+        raise HTTPException(502, "Dictionary service is unreachable.")
+    return response.json()
+
+
+def get_definition(content):
+    try:
+        return content[0]["meanings"][0]["definitions"][0]["definition"]
+    except (IndexError, KeyError, TypeError):
+        raise HTTPException(404, "Could not find a definition in the response.")
+
+
+def get_emoji(word):
+    alias = f":{word.replace(' ', '')}:"
+    result = emoji.emojize(alias, language="alias")
+    return "" if result == alias else result
+
+
+def read_rows():
+    if not os.path.exists(CSV_FILE):
+        return []
+    with open(CSV_FILE, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+@app.get("/api/words")
+def list_words():
+    return read_rows()
+
+
+@app.post("/api/words", status_code=201)
+def add_word(body: WordIn):
+    word = body.word.strip().lower()
+    if not word:
+        raise HTTPException(400, "Type a word or phrase.")
+    row = {
+        "word": word,
+        "definition": get_definition(get_api_response(word)),
+        "emoticon": get_emoji(word),
+    }
+    is_new = not os.path.exists(CSV_FILE) or os.path.getsize(CSV_FILE) == 0
+    with open(CSV_FILE, "a", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=FIELDS)
+        if is_new:
+            writer.writeheader()
+        writer.writerow(row)
+    return row
+
+
+@app.get("/")
+def index():
+    return FileResponse("static/index.html")
+
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
