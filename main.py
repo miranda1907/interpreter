@@ -1,5 +1,6 @@
 import csv
 import os
+from pathlib import Path
 
 import emoji
 import requests
@@ -8,7 +9,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-CSV_FILE = "dictionary.csv"
+BASE = Path(__file__).parent
+CSV_FILE = BASE / "dictionary.csv"
 FIELDS = ["word", "definition", "emoticon"]
 
 app = FastAPI()
@@ -75,7 +77,7 @@ def add_word(body: WordIn):
 
 @app.get("/")
 def index():
-    return FileResponse("static/index.html")
+    return FileResponse(BASE / "static" / "index.html")
 
 
-app.mount("/static", StaticFiles(directory="static"), name="static")
+app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
