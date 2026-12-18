@@ -58,9 +58,19 @@ function render(rows) {
   }));
 }
 
+async function api(path, options) {
+  const res = await fetch(path, options);
+  const type = res.headers.get("content-type") || "";
+  if (!type.includes("application/json"))
+    throw new Error("Server did not return JSON. Open this page from the FastAPI server (http://127.0.0.1:8000), not Live Server or a file.");
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.detail);
+  return data;
+}
+
 async function load() {
-  const res = await fetch("/api/words");
-  render(await res.json());
+  try { render(await api("/api/words")); }
+  catch (err) { $("msg").textContent = err.message; }
 }
 
 $("form").addEventListener("submit", async e => {
@@ -70,12 +80,11 @@ $("form").addEventListener("submit", async e => {
   $("btn").disabled = true;
   $("msg").textContent = "";
   try {
-    const res = await fetch("/api/words", {
+    await api("/api/words", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ word }),
     });
-    if (!res.ok) throw new Error((await res.json()).detail);
     $("word").value = "";
     await load();
   } catch (err) {
