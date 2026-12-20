@@ -31,7 +31,7 @@ def get_api_response(word):
     except requests.HTTPError as exc:
         print(
             f"Dictionary API error: "
-            f"{response.status_code} - {response.text[:500]}"
+            f"{response.status_code} - {response.text[:1500]}"
         )
 
         if response.status_code == 404:
