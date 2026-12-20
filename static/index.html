@@ -46,14 +46,34 @@ const $ = id => document.getElementById(id);
 
 function render(rows) {
   $("empty").hidden = rows.length > 0;
+
   $("rows").replaceChildren(...rows.slice().reverse().map(r => {
     const tr = document.createElement("tr");
-    for (const [cls, text] of [["word", r.word], ["", r.definition], ["emo", r.emoticon]]) {
-      const td = document.createElement("td");
-      if (cls) td.className = cls;
-      td.textContent = text;
-      tr.append(td);
+
+    const word = document.createElement("td");
+    word.className = "word";
+    word.textContent = r.word;
+
+    const definition = document.createElement("td");
+
+    for (const item of r.definition) {
+      const entry = document.createElement("div");
+
+      const pos = document.createElement("strong");
+      pos.textContent = item.part_of_speech;
+
+      const text = document.createElement("p");
+      text.textContent = item.definition;
+
+      entry.append(pos, text);
+      definition.append(entry);
     }
+
+    const emoji = document.createElement("td");
+    emoji.className = "emo";
+    emoji.textContent = r.emoticon;
+
+    tr.append(word, definition, emoji);
     return tr;
   }));
 }
