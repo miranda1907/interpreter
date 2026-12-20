@@ -22,12 +22,33 @@ class WordIn(BaseModel):
 
 def get_api_response(word):
     try:
-        response = requests.get(f"https://api.dictionaryapi.dev/api/v2/entries/en/{word}", timeout=10)
+        response = requests.get(
+            f"https://api.dictionaryapi.dev/api/v2/entries/en/{word}",
+            timeout=10
+        )
         response.raise_for_status()
-    except requests.HTTPError:
-        raise HTTPException(404, f"No definition found for '{word}'.")
-    except requests.RequestException:
-        raise HTTPException(502, "Dictionary service is unreachable.")
+
+    except requests.HTTPError as exc:
+        print(
+            f"Dictionary API error: "
+            f"{response.status_code} - {response.text[:500]}"
+        )
+
+        if response.status_code == 404:
+            raise HTTPException(
+                404, f"No definition found for '{word}'."
+            ) from exc
+
+        raise HTTPException(
+            502, "Dictionary service returned an error."
+        ) from exc
+
+    except requests.RequestException as exc:
+        print(f"Dictionary connection error: {exc}")
+        raise HTTPException(
+            502, "Dictionary service is unreachable."
+        ) from exc
+
     return response.json()
 
 
