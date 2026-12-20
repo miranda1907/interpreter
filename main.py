@@ -54,9 +54,29 @@ def get_api_response(word):
 
 def get_definition(content):
     try:
-        return content[0]["meanings"][0]["definitions"][0]["definition"]
+        meanings = content[0]["meanings"]
+
+        definitions = []
+
+        for meaning in meanings:
+            part_of_speech = meaning.get("partOfSpeech", "Other")
+
+            for item in meaning.get("definitions", []):
+                definition = item.get("definition")
+
+                if definition:
+                    definitions.append({
+                        "part_of_speech": part_of_speech,
+                        "definition": definition,
+                    })
+
+        if not definitions:
+            raise HTTPException(404, "No definitions found.")
+
+        return definitions
+
     except (IndexError, KeyError, TypeError):
-        raise HTTPException(404, "Could not find a definition in the response.")
+        raise HTTPException(404, "Could not find definitions in the response.")
 
 
 def get_emoji(word):
